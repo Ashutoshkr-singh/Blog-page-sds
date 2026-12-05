@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDSLabs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens/palette.css"><link rel="stylesheet" href="tokens/brand.css"><link rel="stylesheet" href="tokens/roles.css">
+<link rel="stylesheet" href="tokens/type.css"><link rel="stylesheet" href="tokens/spacing.css"><link rel="stylesheet" href="tokens/motion.css">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  .stub{min-height:calc(100vh - 72px);display:grid;place-items:center;background:var(--bg-soft);text-align:center;padding:var(--space-64) var(--page-margin)}
+  .stub__in{display:flex;flex-direction:column;align-items:center;gap:var(--space-16);max-width:560px}
+  .stub__title{font-size:calc(var(--display-size) * 2);line-height:1;letter-spacing:-.04em}
+  .stub p{color:var(--text-light)}
+  .stub .btn{display:inline-flex;align-items:center;gap:var(--space-8);height:44px;padding:0 var(--space-20);border-radius:var(--radius-md);background:var(--button);color:var(--text-on-button);margin-top:var(--space-12);transition:background var(--duration-fast)}
+  .stub .btn:hover{background:var(--button-hover)}
+</style>
+</head>
+<body>
+<header class="nav is-scrolled">
+  <div class="wrap nav__inner">
+    <div class="nav__left">
+      <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Site pages. Scroll or use arrow keys to choose, Enter to open" aria-valuemin="0" aria-valuemax="4">
+        <div class="dial__lens"><div class="dial__band"></div><div class="dial__track"></div><div class="dial__needle"></div></div>
+        <span class="dial__hint t-ui-small">Scroll to browse pages</span>
+      </div>
+      <a class="logo" href="index.html" aria-label="SDSLabs blog"><span class="logo__word">sdslabs</span><span class="logo__block"></span></a>
+    </div>
+    <div class="nav__right">
+      <button class="icon-btn theme-toggle" type="button" aria-label="Switch colour theme">
+        <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main class="stub">
+  <div class="stub__in">
+    <p class="t-label" style="color:var(--link)">SDSLabs</p>
+    <h1 class="t-display stub__title" id="pt">Page</h1>
+    <p class="t-lead">This page is not part of the blog redesign yet. The dial works, so you can keep exploring.</p>
+    <a class="btn t-ui-medium" href="index.html">Back to the blog
+      <svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+  </div>
+</main>
+<script>
+  const p = new URLSearchParams(location.search).get('p') || 'Projects';
+  document.body.dataset.page = p; document.getElementById('pt').textContent = p; document.title = p + ' — SDSLabs';
+</script>
+<script src="js/data.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/dial.js"></script>
+</body>
+</html>
