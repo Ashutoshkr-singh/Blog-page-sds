@@ -1,44 +1,91 @@
-// Small UI sounds + haptics, made in the browser (no audio files).
-// Tick = a very short filtered click with a tiny tone under it. Vibration only works on phones that support it.
+// UI sounds + haptics, synthesised in the browser (no audio files).
+// Modelled on a mouse-wheel ratchet: each step is a quick roll of tiny detent clicks
+// (a bright tick, a short plastic ring and a soft low knock), with small random variation so it never sounds robotic.
 (function () {
-  let ctx = null, on = true;
+  let ctx = null, noise = null, bus = null, on = true;
   try { on = localStorage.getItem('sds-sound') !== 'off'; } catch (e) {}
 
   function ensure() {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
-    if (!ctx) ctx = new A();
+    if (!ctx) {
+      ctx = new A();
+      noise = ctx.createBuffer(1, ctx.sampleRate * 0.25, ctx.sampleRate);
+      const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // master bus: gentle compression keeps every click the same loudness, a high-pass removes rumble
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4; comp.attack.value = 0.001; comp.release.value = 0.05;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90;
+      bus = ctx.createGain(); bus.gain.value = 0.9;
+      bus.connect(hp).connect(comp).connect(ctx.destination);
+    }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
-  // browsers only allow sound after a click or key press, so warm up on the first one
+  // browsers only allow audio after a click/key press, so warm up on the first one
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, ensure, { passive: true }));
 
-  function click({ freq = 2600, q = 6, gain = 0.1, tone = 520, toneGain = 0.03, len = 0.028 } = {}) {
-    if (!on) return;
-    const c = ensure(); if (!c || c.state !== 'running') return;
-    const t = c.currentTime;
-    const buf = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6);
-    const src = c.createBufferSource(); src.buffer = buf;
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
-    const g = c.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    src.connect(bp).connect(g).connect(c.destination); src.start(t);
-    const o = c.createOscillator(), og = c.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(tone, t); o.frequency.exponentialRampToValueAtTime(tone * 0.72, t + 0.045);
-    og.gain.setValueAtTime(toneGain, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
-    o.connect(og).connect(c.destination); o.start(t); o.stop(t + 0.06);
+  const jit = (v, amt) => v * (1 + (Math.random() * 2 - 1) * amt);
+
+  // one burst of filtered noise
+  function burst(t, { type = 'bandpass', freq, q = 1, gain, dur }) {
+    const s = ctx.createBufferSource(); s.buffer = noise; s.playbackRate.value = jit(1, 0.08);
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.0008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(bus); s.start(t, Math.random() * 0.2); s.stop(t + dur + 0.01);
   }
+  // a short decaying tone (the "body" of the plastic part)
+  function ring(t, { freq, gain, dur, drop = 0.85 }) {
+    const o = ctx.createOscillator(); o.type = 'triangle';
+    o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * drop, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.01);
+  }
+  // a single detent click: tick + plastic ring + soft knock
+  function detent(t, k = 1, pitch = 1) {
+    burst(t, { freq: jit(7600, 0.05) * pitch, q: 3.5, gain: 0.16 * k, dur: 0.006 });       // bright tick
+    burst(t, { freq: jit(3100, 0.05) * pitch, q: 9, gain: 0.09 * k, dur: 0.018 });          // plastic resonance
+    ring(t, { freq: jit(1050, 0.04) * pitch, gain: 0.035 * k, dur: 0.022 });                // body
+    burst(t + 0.001, { type: 'lowpass', freq: 420, q: 0.7, gain: 0.12 * k, dur: 0.02 });    // low knock (felt more than heard)
+  }
+
+  const ok = () => on && ensure() && ctx.state === 'running';
   const buzz = p => { if (on && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } };
 
   function label() {
     document.querySelectorAll('[data-sound-label]').forEach(el => el.textContent = on ? 'On' : 'Off');
     document.querySelectorAll('#sound').forEach(b => b.setAttribute('aria-pressed', on));
   }
+
   window.sdsSound = {
-    tick(i = 0) { click({ freq: 2500 + i * 90, tone: 500 + i * 18 }); buzz(5); },       // one step
-    edge() { click({ freq: 900, q: 2, gain: 0.18, tone: 170, toneGain: 0.07, len: 0.04 }); buzz([8, 24, 8]); }, // hit the end
-    open() { click({ freq: 1800, gain: 0.12, tone: 380, toneGain: 0.05 }); buzz(14); },   // confirm
+    // one dial step = the wheel rolls over two teeth, then seats into the detent (slightly louder, lower)
+    tick(i = 0) {
+      if (ok()) {
+        const t = ctx.currentTime + 0.005, p = 1 + i * 0.012;
+        detent(t, 0.45, p * 1.04);
+        detent(t + jit(0.024, 0.15), 0.6, p * 1.02);
+        detent(t + jit(0.05, 0.1), 1, p);
+      }
+      buzz([4, 18, 6]);
+    },
+    // trying to go past the end: a dull, damped stop
+    edge() {
+      if (ok()) {
+        const t = ctx.currentTime + 0.005;
+        burst(t, { type: 'lowpass', freq: 700, q: 1.2, gain: 0.3, dur: 0.05 });
+        ring(t, { freq: 190, gain: 0.12, dur: 0.07, drop: 0.7 });
+        detent(t + 0.004, 0.35, 0.7);
+      }
+      buzz([10, 30, 10]);
+    },
+    // open a page: like pressing and releasing a mouse button
+    open() {
+      if (ok()) {
+        const t = ctx.currentTime + 0.005;
+        detent(t, 1.1, 0.78);
+        detent(t + 0.075, 0.7, 1.1);
+      }
+      buzz(14);
+    },
     toggle() { on = !on; try { localStorage.setItem('sds-sound', on ? 'on' : 'off'); } catch (e) {} label(); if (on) this.open(); }
   };
   document.addEventListener('click', e => { if (e.target.closest('#sound')) window.sdsSound.toggle(); });
