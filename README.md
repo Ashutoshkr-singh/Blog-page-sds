@@ -15,6 +15,19 @@ Posts are sample data for now, and the logo and card illustrations are placehold
 - **Scroll down a bit** and the cards float down to show the filters (topics + sort).
 - **Pagination** at the bottom, 6 posts a page.
 - **Footer** has the newsletter form, and the big dotted "sdslabs" reacts when you move your mouse over it.
+- **Click any card** to open the article page. On Chrome the card picture should grow into the big article picture (still checking this one).
+
+## The article page
+
+The top bar is just a way back to the blog and the light/dark switch. Below it, three columns spread out to the edges. Left: who wrote it (stacked avatars when there's more than one writer) plus Listen and Share. Middle: the article, with a short "In short" summary right after the picture. Right: next / previous post.
+
+- **Share** opens one small popup with WhatsApp, X, LinkedIn, Telegram, Email and a Copy link row. On phones it slides up from the bottom.
+- **The ruler** is my take on the Making Software one. It sits on the right edge of the screen, next to the scrollbar, top to bottom. While you read it's only faint ticks, a short red line and a small number like 0.32. Hover it and the section names fade in one by one, the number hides, and the ticks near your mouse grow like the Mac dock; click or drag it to jump. It fades out once you reach "Keep reading". It gives a very faint tick as the number changes (and a light tap on phones at every 0.10) (sound starts after your first click on the page, browsers block it before that).
+- **Listen and Share** are small round icon buttons that stretch into a pill when you hover them. Listen uses the browser's own voice, highlights the paragraph it's reading, and the icon turns into little bars that move with the words.
+- **Keep reading** at the bottom pins in place while you scroll, and the cards slide in from the sides with a liquid-glass bend, one in the middle at a time (WebGL with three.js; if a browser can't do WebGL you get a plain row of cards).
+- On phones and small laptops the ruler turns into a thin red bar at the top and a Contents button in the corner.
+
+Only the first post ("We cut our CI time…") has its full text written. Every other card opens with its own title, author and summary but shares that same article body for now.
 
 ## How it's built
 
@@ -22,8 +35,10 @@ No framework yet, just HTML, CSS and a bit of JavaScript, so it's easy to read a
 
 ```
 index.html      the blog home page
+article.html    the article page (article.html?id=1)
 page.html       placeholder for Projects / News / About / Contact
-css/site.css    all the styling
+css/site.css    styling shared by every page
+css/article.css styling for the article page
 tokens/         design tokens from our Figma file
 js/             interactions
 ```
@@ -45,14 +60,20 @@ python tokens/build_tokens.py
 **JavaScript files**
 
 - `data.js` – sample posts
+- `article-data.js` – extra article details (co-authors, summary points)
+- `article.js` – article page: header, listen, share popup, code copy, next/previous, keep reading
+- `ruler.js` – the reading ruler, the phone reading bar and contents button
+- `ring.js` – the Keep reading cards (WebGL)
+- `smooth.js` – smooth scrolling (Lenis) and smooth jumps
+- `subscribe.js` – the newsletter form, shared by both pages
 - `art.js` – draws the card illustrations from the topic colours
 - `theme.js` – light/dark switch
 - `dial.js` – the menu dial
 - `hero.js` – ASCII waves and the falling keys (uses Matter.js)
-- `main.js` – search, filters, cards, scroll effect, pagination, newsletter form
+- `main.js` – search, filters, cards, scroll effect, pagination
 - `footer.js` – the dotted wordmark
 
-Libraries come from a CDN, nothing to install: GSAP, Lenis (smooth scroll), Matter.js, and Google Fonts (Instrument Sans, JetBrains Mono).
+Libraries come from a CDN, nothing to install: GSAP, Lenis (smooth scroll), Matter.js, three.js, and Google Fonts (Instrument Sans, JetBrains Mono).
 
 Animations pause when they're off screen and switch off if someone has "reduce motion" turned on.
 

@@ -65,7 +65,7 @@
       <div class="card__art">${window.cardArt(p)}</div>
       <div class="card__body">
         <p class="meta t-label"><span>By ${esc(p.author)}</span><i></i><span>${p.read} min read</span></p>
-        <h3 class="card__title t-h4"><a href="#">${esc(p.title)}</a></h3>
+        <h3 class="card__title t-h4"><a href="article.html?id=${p.id}">${esc(p.title)}</a></h3>
         <p class="card__sum t-small">${esc(p.sum)}</p>
         <div class="tags">${p.topics.map(t => `<span class="tag t-label">${t}</span>`).join('')}</div>
       </div></article>`;
@@ -176,14 +176,14 @@
   }
   (function tick() { applyCards(); requestAnimationFrame(tick); })();
 
-  /* ---------- Subscribe ---------- */
-  $('#sub').addEventListener('submit', e => {
-    e.preventDefault(); const em = $('#email'), msg = $('#subMsg'), ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim());
-    em.setAttribute('aria-invalid', !ok); msg.className = 'sub__msg t-ui-small ' + (ok ? 'ok' : 'err');
-    msg.textContent = ok ? '✓ You are in. Check your inbox to confirm.' : 'Enter a valid email, like you@iitr.ac.in';
-    if (ok) em.value = '';
-  });
-  $('#email').addEventListener('input', () => { $('#email').removeAttribute('aria-invalid'); $('#subMsg').textContent = ''; });
+  /* ---------- Card → article: the clicked card's picture morphs into the article picture ---------- */
+  grid.addEventListener('click', e => { const a = e.target.closest('.card__title a'); if (a) a.closest('.card').querySelector('.card__art').style.viewTransitionName = 'hero-art'; });
+  addEventListener('pageshow', () => grid.querySelectorAll('.card__art').forEach(el => el.style.viewTransitionName = ''));
+
+  /* ---------- Coming from another page: ?q=search or ?topic=Design ---------- */
+  const params = new URLSearchParams(location.search);
+  if (params.get('q')) { q.value = params.get('q'); state.q = q.value.trim().toLowerCase(); }
+  if (params.get('topic') && window.TOPICS.includes(params.get('topic'))) state.topics.add(params.get('topic'));
 
   buildMenus(); render(false);
 })();

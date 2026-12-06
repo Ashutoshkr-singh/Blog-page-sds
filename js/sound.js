@@ -49,7 +49,8 @@
   }
 
   const ok = () => on && ensure() && ctx.state === 'running';
-  const buzz = p => { if (on && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } };
+  // phones only allow vibration after the first tap, so skip it until then (avoids console errors)
+  const buzz = p => { if (on && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(p); } catch (e) {} } };
 
   function label() {
     document.querySelectorAll('[data-sound-label]').forEach(el => el.textContent = on ? 'On' : 'Off');
@@ -85,6 +86,19 @@
         detent(t + 0.075, 0.7, 1.1);
       }
       buzz(14);
+    },
+    // reading ruler, kept very quiet so it never gets in the way of reading:
+    // level 0 = each 0.01 (a faint high tick, no vibration), 1 = each 0.10, 2 = a new section
+    tiny(level = 0) {
+      const now = performance.now();
+      if (now - (this._lt || 0) < 16) return;          // at most one click per frame
+      this._lt = now;
+      if (ok()) {
+        const t = ctx.currentTime + 0.003, k = [0.12, 0.22, 0.32][level] || 0.12;
+        burst(t, { freq: jit(6800, 0.05), q: 4, gain: 0.16 * k, dur: 0.005 });                         // faint tick only
+        if (level) burst(t, { freq: jit(2800, 0.05), q: 8, gain: 0.08 * k, dur: 0.014 });               // a little body on 0.10 / sections
+      }
+      if (level) buzz(level === 2 ? 10 : 5);            // phones: a light tap on 0.10 and on a new section only
     },
     toggle() { on = !on; try { localStorage.setItem('sds-sound', on ? 'on' : 'off'); } catch (e) {} label(); if (on) this.open(); }
   };
