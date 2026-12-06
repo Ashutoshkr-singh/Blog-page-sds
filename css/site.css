@@ -110,17 +110,30 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .empty{text-align:center;color:var(--text-light);padding:var(--space-64) 0}
 .linkbtn{color:var(--link);text-decoration:underline;text-underline-offset:3px}
 
-/* Pagination — one pill, a highlight that slides */
-.pager{display:flex;justify-content:center;margin-top:var(--space-64)}
-.pill{position:relative;display:flex;align-items:center;gap:var(--space-4);padding:var(--space-4);background:var(--bg-box);border:1px solid var(--line);border-radius:var(--radius-md)}
-.pill .hl{position:absolute;top:var(--space-4);height:36px;width:36px;background:var(--accent-light);border-radius:var(--radius-sm);transition:transform var(--duration-slow) var(--ease-spring),width var(--duration-base) var(--ease-out);z-index:0}
-.pbtn{position:relative;z-index:1;min-width:36px;height:36px;display:grid;place-items:center;border-radius:var(--radius-sm);color:var(--text-light);font-family:var(--font-sans);font-weight:500;font-size:var(--ui-medium-size);transition:color var(--duration-fast),background var(--duration-fast)}
+/* Pagination — compact pill at rest, unfolds into separate tiles on hover / focus */
+.pager{display:flex;justify-content:center;margin-top:var(--space-64);--ez:cubic-bezier(.32,.72,0,1);--pd:420ms}
+.pill{position:relative;display:flex;align-items:center;padding:var(--space-4);background:var(--bg-box);border:1px solid var(--line);border-radius:var(--radius-md);transition:background var(--pd) var(--ez),border-color var(--pd) var(--ez),box-shadow var(--pd) var(--ez)}
+.pill .hl{position:absolute;left:0;top:var(--space-4);height:36px;width:36px;background:var(--accent-light);border-radius:var(--radius-sm);box-shadow:inset 0 0 0 1px transparent;transition:box-shadow var(--pd) var(--ez);z-index:0;pointer-events:none}
+.pbtn{position:relative;z-index:1;flex:none;width:36px;height:36px;margin-left:var(--space-4);display:grid;place-items:center;overflow:hidden;border-radius:var(--radius-sm);box-shadow:inset 0 0 0 1px transparent;color:var(--text-light);font-family:var(--font-sans);font-weight:500;font-size:var(--ui-medium-size);
+  transition:width var(--pd) var(--ez),margin var(--pd) var(--ez),opacity calc(var(--pd)*.7) var(--ez),transform var(--pd) var(--ez),filter var(--pd) var(--ez),color var(--duration-fast),background var(--duration-fast),box-shadow var(--pd) var(--ez)}
+.pill>.pbtn:first-of-type{margin-left:0}
+.pbtn.is-far{width:0;margin-left:0;opacity:0;transform:scale(.6);filter:blur(3px);pointer-events:none}
 .pbtn:hover:not([disabled]):not(.is-on){background:var(--bg-hover);color:var(--text-main)}
 .pbtn.is-on{color:var(--link)}
 .pbtn[disabled]{color:var(--text-off);cursor:default}
 .pbtn svg{width:16px;height:16px}
-.pdots{min-width:24px;text-align:center;color:var(--text-faint)}
-.pdiv{width:1px;height:20px;background:var(--line-soft);margin-inline:var(--space-4)}
+.pdots{flex:none;width:0;margin-left:0;overflow:hidden;text-align:center;opacity:0;color:var(--text-faint);transition:width var(--pd) var(--ez),margin var(--pd) var(--ez),opacity var(--pd) var(--ez)}
+.pdots.is-gap{width:24px;margin-left:var(--space-4);opacity:1}
+.pdiv{flex:none;width:1px;height:20px;margin-left:var(--space-8);margin-right:var(--space-4);background:var(--line-soft);transition:opacity var(--pd) var(--ez)}
+/* unfolded */
+.pager.is-open .pill{background:transparent;border-color:transparent}
+.pager.is-open .pbtn.is-far{width:36px;margin-left:var(--space-4);opacity:1;transform:none;filter:none;pointer-events:auto}
+.pager.is-open .pdots.is-gap{width:0;margin-left:0;opacity:0}
+.pager.is-open .pbtn[data-p]{background:var(--bg-box);box-shadow:inset 0 0 0 1px var(--line)}
+.pager.is-open .pbtn[data-p].is-on{background:transparent;box-shadow:none}
+.pager.is-open .hl{box-shadow:inset 0 0 0 1px var(--link)}
+.pager.is-open .pdiv{opacity:0}
+@media (prefers-reduced-motion:reduce){.pager{--pd:0ms}}
 
 /* ---------- FOOTER ---------- */
 .footer{background:var(--bg-soft);color:var(--text-main);padding-top:var(--section-gap);overflow:hidden}

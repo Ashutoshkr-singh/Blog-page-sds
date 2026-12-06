@@ -88,36 +88,54 @@
     else paint();
   }
 
-  /* ---------- Pagination with sliding highlight ---------- */
-  const pager = $('#pager');
-  function windowPages(n, c) {
-    if (n <= 7) return Array.from({ length: n }, (_, i) => i + 1);
-    const s = new Set([1, n, c, c - 1, c + 1]); const arr = [...s].filter(x => x >= 1 && x <= n).sort((a, b) => a - b); const out = [];
-    arr.forEach((x, i) => { if (i && x - arr[i - 1] > 1) out.push('…'); out.push(x); }); return out;
+  /* ---------- Pagination: a compact pill that unfolds into separate tiles ---------- */
+  // Every page number is always in the DOM. Far-away numbers fold to zero width when the pager
+  // is compact, and unfold (as separate tiles) on hover or keyboard focus. A spring moves the highlight.
+  const pager = $('#pager'); let hlX = null, hlW = 36, hlRaf = 0, closeT = 0;
+  const near = (p, n, c) => p === 1 || p === n || Math.abs(p - c) <= 1;
+  function moveHL() {
+    const pill = pager.firstElementChild; if (!pill) return;
+    cancelAnimationFrame(hlRaf); let still = 0;
+    const step = () => {
+      const on = pill.querySelector('.is-on'), hl = pill.querySelector('.hl'); if (!on) return;
+      const tx = on.getBoundingClientRect().left - pill.getBoundingClientRect().left - 1, tw = on.offsetWidth;
+      if (hlX === null || reduced) { hlX = tx; hlW = tw; } else { hlX += (tx - hlX) * 0.2; hlW += (tw - hlW) * 0.25; }
+      hl.style.transform = `translateX(${hlX}px)`; hl.style.width = hlW + 'px';
+      still = Math.abs(tx - hlX) < 0.3 && Math.abs(tw - hlW) < 0.3 ? still + 1 : 0;
+      if (still < 30) hlRaf = requestAnimationFrame(step);      // keep following while the layout morphs
+    };
+    step();
   }
   function renderPager(n) {
-    const c = state.page, list = windowPages(n, c), sig = n + '|' + list.join(',');
+    const c = state.page;
     pager.hidden = !filtered().length;
-    let pill = pager.firstElementChild;
-    const prevX = pill ? pill.querySelector('.hl').getBoundingClientRect().left - pill.getBoundingClientRect().left : null;
-    if (!pill || pager._sig !== sig) {
-      pager.innerHTML = `<div class="pill"><span class="hl"></span>
-        <button class="pbtn" data-dir="-1" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><span class="pdiv"></span>
-        ${list.map(p => p === '…' ? '<span class="pdots t-ui-medium">…</span>' : `<button class="pbtn" data-p="${p}">${p}</button>`).join('')}
-        <span class="pdiv"></span><button class="pbtn" data-dir="1" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>`;
-      pager._sig = sig; pill = pager.firstElementChild;
-      if (prevX !== null) { const hl = pill.querySelector('.hl'); hl.style.transition = 'none'; hl.style.transform = `translateX(${prevX}px)`; hl.offsetWidth; hl.style.transition = ''; }
+    if (pager._n !== n) {
+      let h = '<div class="pill"><span class="hl"></span><button class="pbtn pbtn--arrow" data-dir="-1" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><span class="pdiv"></span>';
+      for (let p = 1; p <= n; p++) h += (p > 1 ? `<span class="pdots t-ui-medium" data-before="${p}" aria-hidden="true">…</span>` : '') + `<button class="pbtn" data-p="${p}">${p}</button>`;
+      pager.innerHTML = h + '<span class="pdiv"></span><button class="pbtn pbtn--arrow" data-dir="1" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>';
+      pager._n = n; hlX = null;
     }
-    pill.querySelectorAll('.pbtn[data-p]').forEach(b => { const on = +b.dataset.p === c; b.classList.toggle('is-on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+    const pill = pager.firstElementChild;
+    pill.querySelectorAll('.pbtn[data-p]').forEach(b => { const p = +b.dataset.p, on = p === c;
+      b.classList.toggle('is-on', on); b.classList.toggle('is-far', !near(p, n, c));
+      on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+    pill.querySelectorAll('.pdots').forEach(d => { const p = +d.dataset.before; d.classList.toggle('is-gap', near(p, n, c) && !near(p - 1, n, c)); });
     pill.querySelector('[data-dir="-1"]').disabled = c === 1; pill.querySelector('[data-dir="1"]').disabled = c === n;
-    const on = pill.querySelector('.is-on'), hl = pill.querySelector('.hl');
-    if (on) { hl.style.width = on.offsetWidth + 'px'; hl.style.transform = `translateX(${on.offsetLeft}px)`; }
+    moveHL();
   }
+  const setOpen = open => { clearTimeout(closeT);
+    const go = () => { if (pager.classList.contains('is-open') !== open) { pager.classList.toggle('is-open', open); moveHL(); } };
+    open ? go() : (closeT = setTimeout(go, 220)); };
+  pager.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') setOpen(true); });
+  pager.addEventListener('pointerleave', () => { if (!pager.contains(document.activeElement)) setOpen(false); });
+  pager.addEventListener('focusin', () => setOpen(true));
+  pager.addEventListener('focusout', e => { if (!pager.contains(e.relatedTarget) && !pager.matches(':hover')) setOpen(false); });
   const pageCount = () => Math.max(1, Math.ceil(filtered().length / PER_PAGE));
   pager.addEventListener('click', e => {
     const b = e.target.closest('.pbtn'); if (!b || b.disabled || b.classList.contains('is-on')) return;
     state.page = b.dataset.dir ? state.page + +b.dataset.dir : +b.dataset.p;
     renderPager(pageCount());                       // slide the highlight right away
+    window.sdsSound && sdsSound.tick && sdsSound.tick(0);
     const top = $('#filters').getBoundingClientRect().top + scrollY - 96;
     lenis ? lenis.scrollTo(top, { duration: 1.1 }) : scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
     render(true);

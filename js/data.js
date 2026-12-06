@@ -19,5 +19,13 @@ window.POSTS = [
   { id: 17, title: 'Attention is all you need, drawn by hand', sum: 'A sketchbook walk through transformers: queries, keys, values and why the arrows go where they go.', author: 'Riya Mehta', read: 12, date: '2026-08-07', topics: ['Machine learning'] },
   { id: 18, title: 'Writing docs people actually read', sum: 'Short pages, real examples and the one heading every README should start with.', author: 'Sana Qureshi', read: 6, date: '2026-07-31', topics: ['Open source', 'Design'] }
 ];
+// More placeholder posts so the pagination has enough pages to show off (remove when real posts exist)
+(function () {
+  const base = window.POSTS.slice(), parts = ['Part 2', 'Part 3', 'Revisited'];
+  parts.forEach((tag, k) => base.forEach((p, i) => {
+    const d = new Date(p.date); d.setDate(d.getDate() - 7 * 18 * (k + 1));
+    window.POSTS.push(Object.assign({}, p, { id: 100 * (k + 1) + p.id, title: `${p.title} (${tag})`, date: d.toISOString().slice(0, 10) }));
+  }));
+})();
 window.TOPICS = ['Engineering', 'Design', 'Machine learning', 'Events', 'Open source', 'Backend', 'DevOps'];
 window.SITE_PAGES = ['Projects', 'News', 'Blog', 'About', 'Contact'];
