@@ -59,9 +59,6 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .hero__eyebrow{color:var(--link)}
 .hero__title{font-size:calc(var(--display-size) * 2.6);line-height:1;letter-spacing:-.04em}
 .hero__lead{color:var(--text-light);max-width:600px}
-.hero__tip{display:flex;align-items:center;gap:8px;color:var(--text-faint);margin-top:var(--space-12)}
-.hero__tip .dot{width:6px;height:6px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 0 var(--brand);animation:pulse 2s var(--ease-out) infinite}
-@keyframes pulse{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
 
 /* ---------- LISTING ---------- */
 .listing{position:relative;z-index:5;margin-top:calc(var(--overlap,200px) * -1);padding-bottom:var(--section-gap);perspective:1600px}

@@ -127,14 +127,15 @@
     const go = () => { if (pager.classList.contains('is-open') !== open) { pager.classList.toggle('is-open', open); moveHL(); } };
     open ? go() : (closeT = setTimeout(go, 220)); };
   pager.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') setOpen(true); });
-  pager.addEventListener('pointerleave', () => { if (!pager.contains(document.activeElement)) setOpen(false); });
-  pager.addEventListener('focusin', () => setOpen(true));
+  pager.addEventListener('pointerleave', () => { if (!pager.querySelector(':focus-visible')) setOpen(false); });
+  pager.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) setOpen(true); });
   pager.addEventListener('focusout', e => { if (!pager.contains(e.relatedTarget) && !pager.matches(':hover')) setOpen(false); });
   const pageCount = () => Math.max(1, Math.ceil(filtered().length / PER_PAGE));
   pager.addEventListener('click', e => {
     const b = e.target.closest('.pbtn'); if (!b || b.disabled || b.classList.contains('is-on')) return;
     state.page = b.dataset.dir ? state.page + +b.dataset.dir : +b.dataset.p;
     renderPager(pageCount());                       // slide the highlight right away
+    if (!b.matches(':focus-visible')) { b.blur(); setOpen(false); }   // mouse click: fold back while the page scrolls up
     window.sdsSound && sdsSound.tick && sdsSound.tick(0);
     const top = $('#filters').getBoundingClientRect().top + scrollY - 96;
     lenis ? lenis.scrollTo(top, { duration: 1.1 }) : scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });

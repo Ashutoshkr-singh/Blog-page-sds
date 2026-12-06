@@ -51,7 +51,7 @@
   const pc = document.getElementById('physics'), px = pc.getContext('2d');
   const M = window.Matter;
   const GLYPHS = ['{ }', '</>', '#', ';', '@', '>_', '*', '( )', '[ ]', '=>', '//', '&&', '~', '$', '!=', '++', '01'];
-  let engine, walls = [], keys = [], mc = null;
+  let engine, walls = [], keys = [], mc = null, made = 0;
   const MAX = 46;
   function keyStyle(k) {
     const pal = [[colors.brand, colors.onBtn], [colors.main, colors.bg], [colors.line, colors.main], [colors.link, colors.bg]];
@@ -77,7 +77,7 @@
                        : M.Bodies.rectangle(x, y, w, h, { chamfer: { radius: 12 * s }, restitution: 0.3, friction: 0.35, frictionAir: 0.012, density: 0.002 });
     M.Body.setAngle(body, (Math.random() - 0.5) * 1.2);
     M.Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.12);
-    body.plugin = { g, w: round ? h + 4 : w, h: round ? h + 4 : h, round, k: keys.length, s };
+    body.plugin = { g, w: round ? h + 4 : w, h: round ? h + 4 : h, round, k: made++, s };
     keys.push(body); M.Composite.add(engine.world, body);
     if (keys.length > MAX) { const old = keys.shift(); M.Composite.remove(engine.world, old); }
   }
