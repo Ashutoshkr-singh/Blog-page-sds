@@ -142,14 +142,16 @@
     render(true);
   });
 
-  /* ---------- 3D floating reveal + tilt ---------- */
-  const filtersEl = $('#filters'); let prog = reduced ? 1 : 0, t0 = performance.now();
+  /* ---------- Scroll reveal, in three steps ----------
+     1. At the top the cards overlap the bottom of the hero.
+     2. Scrolling down, they drop back until they sit just below the hero (the hero slides up past them).
+     3. Then the cards float down a little more and the filter bar fades in above them; after that it's normal scrolling. */
+  const filtersEl = $('#filters'), listing = $('#posts'), heroEl = $('#hero');
+  const overlap = () => parseFloat(getComputedStyle(heroEl).getPropertyValue('--overlap')) || 0; let prog = reduced ? 1 : 0, t0 = performance.now();
   const clamp = v => Math.max(0, Math.min(1, v)), ease = v => 1 - Math.pow(1 - v, 3);
   function bindCards() {
     [...grid.children].forEach(card => {
       card._tx = 0; card._ty = 0;
-      card.addEventListener('pointermove', e => { if (reduced) return; const r = card.getBoundingClientRect(); card._ty = ((e.clientX - r.left) / r.width - 0.5) * 5; card._tx = -((e.clientY - r.top) / r.height - 0.5) * 5; card._lift = 1; });
-      card.addEventListener('pointerleave', () => { card._tx = 0; card._ty = 0; card._lift = 0; });
     });
   }
   function applyCards() {
@@ -157,26 +159,31 @@
     const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
     [...grid.children].forEach((card, i) => {
       const col = i % cols, row = Math.floor(i / cols), lag = col * 0.06 + row * 0.04;
-      const p = ease(clamp((prog - lag) / (1 - 0.2)));
+      const p = ease(clamp((prog - 0.4 - lag) / 0.5));
       const float = (1 - p) * Math.sin(now * 1.2 + i * 0.8) * 2;
-      card._cx = card._cx ?? 0; card._cy = card._cy ?? 0; card._cl = card._cl ?? 0;
-      card._cx += ((card._tx || 0) - card._cx) * 0.15; card._cy += ((card._ty || 0) - card._cy) * 0.15; card._cl += ((card._lift || 0) - card._cl) * 0.15;
       const enter = parseFloat(card.style.getPropertyValue('--enter')) || 0;
-      const y = -fh * (1 - p) + float + enter - card._cl * 6, rx = 6 * (1 - p) + card._cx;
-      card.style.transform = `perspective(1200px) translate3d(0,${y.toFixed(2)}px,0) rotateX(${rx.toFixed(2)}deg) rotateY(${card._cy.toFixed(2)}deg)`;
+      const y = -fh * (1 - p) + float + enter, rx = 6 * (1 - p);
+      // once settled the card is left flat (no transform) so hovering never shifts what is under the pointer
+      card.style.transform = p > 0.999 && !enter ? '' : `perspective(1200px) translate3d(0,${y.toFixed(2)}px,0) rotateX(${rx.toFixed(2)}deg)`;
     });
-    filtersEl.style.opacity = clamp((prog - 0.35) / 0.5).toFixed(3);
-    filtersEl.style.transform = `translateY(${((1 - ease(clamp((prog - 0.3) / 0.6))) * -16).toFixed(1)}px)`;
+    listing.style.marginTop = (-overlap() * (1 - ease(clamp(prog / 0.45)))).toFixed(1) + 'px';
+    const fo = clamp((prog - 0.6) / 0.35);
+    filtersEl.style.opacity = fo.toFixed(3); filtersEl.style.pointerEvents = fo > 0.5 ? '' : 'none';
+    filtersEl.style.transform = `translateY(${((1 - ease(clamp((prog - 0.6) / 0.35))) * -16).toFixed(1)}px)`;
   }
   if (window.gsap && window.ScrollTrigger && !reduced) {
     gsap.registerPlugin(ScrollTrigger);
     if (lenis) lenis.on('scroll', ScrollTrigger.update);
     const proxy = { p: 0 };
-    ScrollTrigger.create({ start: 0, end: () => Math.max(320, filtersEl.offsetHeight * 3), onUpdate: s => gsap.to(proxy, { p: s.progress, duration: 0.6, ease: 'power3.out', overwrite: true, onUpdate: () => { prog = proxy.p; } }) });
+    ScrollTrigger.create({ start: 0, end: () => Math.max(480, overlap() * 1.5 + filtersEl.offsetHeight * 2), onUpdate: s => gsap.to(proxy, { p: s.progress, duration: 0.6, ease: 'power3.out', overwrite: true, onUpdate: () => { prog = proxy.p; } }) });
   }
   (function tick() { applyCards(); requestAnimationFrame(tick); })();
 
   /* ---------- Card → article: the clicked card's picture morphs into the article picture ---------- */
+  grid.addEventListener('click', e => {
+    const card = e.target.closest('.card'); if (!card || e.target.closest('a,button')) return;
+    card.querySelector('.card__title a').click();
+  });
   grid.addEventListener('click', e => { const a = e.target.closest('.card__title a'); if (a) a.closest('.card').querySelector('.card__art').style.viewTransitionName = 'hero-art'; });
   addEventListener('pageshow', () => grid.querySelectorAll('.card__art').forEach(el => el.style.viewTransitionName = ''));
 

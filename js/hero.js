@@ -62,7 +62,7 @@
     px.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!engine) return;
     walls.forEach(w => M.Composite.remove(engine.world, w));
-    const W = hero.clientWidth, t = 200, overlap = parseFloat(getComputedStyle(hero).getPropertyValue('--overlap')) || 200, H = hero.clientHeight - overlap - 6;
+    const W = hero.clientWidth, t = 200, H = hero.clientHeight - 6;          // the floor is the real bottom of the hero
     walls = [M.Bodies.rectangle(W / 2, H + t / 2, W * 3, t, { isStatic: true }),
              M.Bodies.rectangle(-t / 2, H / 2, t, H * 4, { isStatic: true }),
              M.Bodies.rectangle(W + t / 2, H / 2, t, H * 4, { isStatic: true })];
@@ -93,6 +93,28 @@
       px.fillText(g, 0, 1);
       px.restore();
     }
+  }
+  /* The post cards that overlap the hero are solid: keys land on them. As you scroll and the cards drop
+     below the hero, their tops move away and the keys fall on down to the floor, under plain gravity. */
+  let blocks = [];
+  function syncCards() {
+    const hr = hero.getBoundingClientRect(), cards = [...document.querySelectorAll('#grid > .card')]
+      .map(c => c.getBoundingClientRect()).filter(r => r.top < hr.bottom && r.width > 0);
+    if (cards.length !== blocks.length) {
+      blocks.forEach(b => M.Composite.remove(engine.world, b));
+      blocks = cards.map(r => M.Bodies.rectangle(0, 0, r.width, r.height, { isStatic: true, friction: 0.5, chamfer: { radius: 16 } }));
+      blocks.forEach(b => { b.plugin = { w: 0, h: 0 }; }); M.Composite.add(engine.world, blocks);
+    }
+    cards.forEach((r, i) => {
+      const b = blocks[i];
+      if (Math.abs(b.plugin.w - r.width) > 1 || Math.abs(b.plugin.h - r.height) > 1) {     // size changed (resize): rebuild this one
+        M.Composite.remove(engine.world, b);
+        blocks[i] = M.Bodies.rectangle(0, 0, r.width, r.height, { isStatic: true, friction: 0.5, chamfer: { radius: 16 } });
+        blocks[i].plugin = { w: r.width, h: r.height }; M.Composite.add(engine.world, blocks[i]);
+      }
+      const x = r.left - hr.left + r.width / 2, y = r.top - hr.top + r.height / 2, p = blocks[i].position;
+      if (Math.abs(p.x - x) > 0.5 || Math.abs(p.y - y) > 3) M.Body.setPosition(blocks[i], { x, y });
+    });
   }
   function roundRect(x, y, w, h, r) { px.beginPath(); px.moveTo(x + r, y); px.arcTo(x + w, y, x + w, y + h, r); px.arcTo(x + w, y + h, x, y + h, r); px.arcTo(x, y + h, x, y, r); px.arcTo(x, y, x + w, y, r); px.closePath(); }
   function repel() {
@@ -130,7 +152,7 @@
     if (visible) {
       acc += dt;
       if (acc > 33) { drawAscii(now / 1000); acc = 0; }             // waves at ~30fps
-      if (engine) { repel(); M.Engine.update(engine, dt); drawKeys(); }
+      if (engine) { syncCards(); repel(); M.Engine.update(engine, dt); drawKeys(); }
     }
     requestAnimationFrame(loop);
   }
