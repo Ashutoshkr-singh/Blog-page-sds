@@ -19,6 +19,14 @@
   $('#date').textContent = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   $('#tags').innerHTML = P.topics.map(t => `<a class="tag t-label" href="index.html?topic=${encodeURIComponent(t)}">${esc(t)}</a>`).join('');
   $('#art').innerHTML = window.cardArt(P);
+  // the hero shows the same 3D scene as the post's card, a little larger; it leans gently toward the pointer
+  if (window.sdsScenes) {
+    const art = $('#art'); window.sdsScenes.mount(art, P.post || P);
+    if (matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      art.addEventListener('pointermove', e => { const r = art.getBoundingClientRect(); window.sdsScenes.tilt(art, ((e.clientY - r.top) / r.height - 0.5) * 2, ((e.clientX - r.left) / r.width - 0.5) * 2); });
+      art.addEventListener('pointerleave', () => window.sdsScenes.tilt(art, 0, 0));
+    }
+  }
   // posts without their own text share post 1's body, so they share its takeaways too
   $('#takeaways').innerHTML = (A.takeaways || window.ARTICLE_EXTRA[1].takeaways).map(t => `<li>${esc(t)}</li>`).join('');
 
@@ -208,13 +216,66 @@
     });
   });
 
+  /* ---------- Back to the blog: a short send-off before leaving ---------- */
+  const back = document.querySelector('.back');
+  if (back && !matchMedia('(prefers-reduced-motion: reduce)').matches) back.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault(); back.classList.add('is-going'); setTimeout(() => { location.href = back.href; }, 220);
+  });
+  addEventListener('pageshow', () => back && back.classList.remove('is-going'));
+
   /* ---------- Heading links ---------- */
   $$('#prose h2[id], #prose h3[id]').forEach(h => {
-    const a = document.createElement('a'); a.className = 'anchor'; a.href = '#' + h.id;   // the # itself is drawn by CSS, so it is not read aloud
+    const a = document.createElement('a'); a.className = 'anchor'; a.href = '#' + h.id;
+    a.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>';
     a.setAttribute('aria-label', 'Copy link to ' + h.textContent);
     a.addEventListener('click', async e => { e.preventDefault(); history.replaceState(null, '', '#' + h.id); await copyText(url + '#' + h.id); toast('Link to this section copied'); window.sdsScrollTo(scrollY + h.getBoundingClientRect().top - 96); });
     h.prepend(a);
   });
+
+  /* ---------- Opened from a section link: spotlight that section ----------
+     The section (its heading down to the next heading of the same or higher level) gets a ring and the
+     rest of the page dims, like a guided tour. A click outside it, Esc, or scrolling well away ends it. */
+  (function () {
+    const spot = document.createElement('div'); spot.className = 'spot'; spot.setAttribute('aria-hidden', 'true'); document.body.appendChild(spot);
+    let on = null, after = null;
+    function range(h) {
+      const lvl = +h.tagName[1], els = [h];
+      for (let el = h.nextElementSibling; el; el = el.nextElementSibling) { if (/^H[1-6]$/.test(el.tagName) && +el.tagName[1] <= lvl) break; els.push(el); }
+      return els;
+    }
+    function box(els) {
+      let t = Infinity, l = Infinity, b = -Infinity, r = -Infinity;
+      // the link icon sits outside the heading, keep it inside the box
+      const pad = els.pad || 24, a = els[0].querySelector && els[0].querySelector('.anchor'); if (a) els = els.concat(a);
+      els.flatMap(el => el.tagName === 'MARK' ? [...el.getClientRects()] : [el.getBoundingClientRect()]).forEach(q => { if (!q.height) return; t = Math.min(t, q.top); l = Math.min(l, q.left); b = Math.max(b, q.bottom); r = Math.max(r, q.right); });
+      return { t: t + scrollY - pad, l: l + scrollX - pad, w: r - l + pad * 2, h: b - t + pad * 2 };
+    }
+    function paint() { if (!on) return; const q = box(on); Object.assign(spot.style, { top: q.t + 'px', left: q.l + 'px', width: q.w + 'px', height: q.h + 'px' }); }
+    // els: the elements to ring; opts.pad: space round them; opts.onHide: runs when the spotlight ends
+    function showEls(els, opts = {}) {
+      hide(); els.pad = opts.pad; on = els; after = opts.onHide || null; paint();
+      spot.classList.toggle('is-line', !!opts.line); spot.classList.add('is-on'); document.documentElement.classList.add('has-spot');
+      const q = spot.getBoundingClientRect(), top = scrollY + q.top - Math.max(96, (innerHeight - q.height) / 2.4);
+      requestAnimationFrame(() => window.sdsScrollTo ? window.sdsScrollTo(top) : scrollTo(0, top));
+    }
+    function show(id) {
+      const h = id && document.getElementById(id); if (!h || !h.closest('#prose') || !/^H[23]$/.test(h.tagName)) return;
+      showEls(range(h));
+    }
+    function hide() { if (!on) return; on = null; spot.classList.remove('is-on'); document.documentElement.classList.remove('has-spot'); const f = after; after = null; if (f) f(); }
+    window.sdsSpot = { show: showEls, hide };
+    document.addEventListener('pointerdown', e => {
+      if (!on || e.target.closest('.anchor')) return;
+      const r = spot.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) hide();
+    });
+    addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+    addEventListener('resize', paint);
+    addEventListener('hashchange', () => show(decodeURIComponent(location.hash.slice(1))));
+    // wait for fonts and the layout to settle, so the box fits the text
+    const start = () => setTimeout(() => show(decodeURIComponent(location.hash.slice(1))), 250);
+    document.fonts ? document.fonts.ready.then(start) : start();
+  })();
 
   /* ---------- Next / previous post (by date) ---------- */
   const real = window.POSTS.filter(p => p.id < 100).sort((a, b) => b.date.localeCompare(a.date));

@@ -14,8 +14,8 @@
 <link rel="stylesheet" href="tokens/type.css">
 <link rel="stylesheet" href="tokens/spacing.css">
 <link rel="stylesheet" href="tokens/motion.css">
-<link rel="stylesheet" href="css/site.css?v=10">
-<link rel="stylesheet" href="css/article.css?v=23x">
+<link rel="stylesheet" href="css/site.css?v=13">
+<link rel="stylesheet" href="css/article.css?v=32">
 <script src="js/theme.js?v=3"></script>
 </head>
 <body data-page="Blog">
@@ -29,10 +29,17 @@
     <span class="logo"><span class="logo__word">sdslabs</span><span class="logo__block"></span></span>
     <span class="back__label">Blog</span>
   </a>
+<div class="topbar__right">
+  <label class="search" for="q">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input id="q" class="t-ui-medium" type="search" placeholder="Search blogs" autocomplete="off">
+    <kbd class="t-ui-small">/</kbd>
+  </label>
   <button class="icon-btn theme-toggle" type="button" aria-label="Switch colour theme" title="Light / dark">
     <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
     <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
   </button>
+</div>
 </header>
 
 <main>
@@ -266,11 +273,12 @@
 
 <div class="toast t-ui-medium" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/data.js?v=2"></script>
+<script src="js/data.js?v=3"></script>
 <script src="js/article-data.js?v=3"></script>
 <script src="js/sound.js?v=6"></script>
 <script src="js/art.js"></script>
 <script src="js/footer.js"></script>
+<script src="js/search.js?v=4"></script>
 <script src="js/sky.js?v=3"></script>
 <script src="js/subscribe.js?v=2"></script>
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
@@ -278,8 +286,9 @@
 <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
 <script src="js/scenes.js?v=5"></script>
 <script src="js/card.js?v=1"></script>
-<script src="js/article.js?v=16"></script>
-<script src="js/ruler.js?v=11"></script>
-<script src="js/ring.js?v=10"></script>
+<script src="js/article.js?v=20"></script>
+<script src="js/quote.js?v=5"></script>
+<script src="js/ruler.js?v=12"></script>
+<script src="js/ring.js?v=12"></script>
 </body>
 </html>

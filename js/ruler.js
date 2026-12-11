@@ -105,7 +105,9 @@
     }
     ruler.classList.toggle('is-hover', over || drag);
     // fade away once the article is over (so it never sits on top of "Keep reading" or the footer)
-    const away = more.getBoundingClientRect().top < innerHeight * 0.9;
+    // look a little ahead (where a fast scroll is heading), so it is gone before the section arrives
+    const ahead = window.sdsLenis ? Math.max(0, window.sdsLenis.targetScroll - scrollY) : 0;
+    const away = more.getBoundingClientRect().top - ahead < innerHeight * 1.05;
     ruler.classList.toggle('is-away', away); tocBtn.classList.toggle('is-away', away);
     // scroll ratchet: one soft click each time the number changes (0.01 steps), a firmer one on every 0.10
     // (sound starts after the first click on the page)

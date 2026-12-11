@@ -148,7 +148,7 @@
       const tx = new T.CanvasTexture(pics[i]); tx.anisotropy = 4; tx.premultiplyAlpha = false; tx.generateMipmaps = true; tx.minFilter = T.LinearMipmapLinearFilter;
       m.material.uniforms.uMap.value = tx; m.geometry.dispose(); m.geometry = geo();
     });
-    if (!ready) { ready = true; more.style.setProperty('--pin', ((n - 1) * PER * 100) + 'vh'); more.classList.add('is-gl'); }
+    if (!ready) { ready = true; more.classList.add('is-gl'); }
     size();
   }
 
@@ -166,26 +166,19 @@
   }
   new ResizeObserver(size).observe(stage);
 
-  // ---------- motion: one source of truth, the page scroll ----------
-  // The section pins while you scroll; scrolling carries the cards through the middle one by one.
-  // Drag, sideways swipes and the arrows just move the page. The ring follows with a soft glide
-  // (no restarting eases, so nothing stops and starts).
-  let pos = 0, tgt = 0;
-  const PER = 0.6;                                      // viewport heights of scrolling per card
+  // ---------- motion: the ring has its own position (the page is never pinned) ----------
+  // `want` is where the ring is heading, in cards. Arrows, drag, sideways swipes and the wheel while
+  // the pointer is over the cards change it; anywhere else the wheel scrolls the page as usual.
+  // The ring follows with a soft glide (no restarting eases, so nothing stops and starts).
+  let pos = 0, tgt = 0, want = 0, settleT = 0;
   const wrapD = d => { d = ((d % n) + n) % n; return d > n / 2 ? d - n : d; };
   const mid = () => ((Math.round(pos) % n) + n) % n;
-  const pinLen = () => more.offsetHeight - innerHeight;           // how far the section stays pinned
-  const pinTop = () => more.getBoundingClientRect().top + scrollY;
-  const perCard = () => pinLen() / (n - 1);
-  const curScroll = () => (window.sdsLenis ? window.sdsLenis.targetScroll : scrollY);
   // a gentle pull toward whole cards, so each one settles in the middle without a hard stop
   const magnet = x => { const f = x - Math.floor(x), k = 1.5; return Math.floor(x) + (f < .5 ? .5 * Math.pow(2 * f, k) : 1 - .5 * Math.pow(2 - 2 * f, k)); };
-  function scrollToY(y, instant) {
-    y = Math.max(pinTop(), Math.min(pinTop() + pinLen(), y));
-    if (instant) window.sdsLenis ? window.sdsLenis.scrollTo(y, { immediate: true }) : scrollTo(0, y);
-    else window.sdsScrollTo ? window.sdsScrollTo(y) : scrollTo({ top: y, behavior: 'smooth' });
-  }
-  const goCard = i => scrollToY(pinTop() + Math.max(0, Math.min(n - 1, i)) * perCard());
+  const clampI = i => i;                              // the ring loops: past the last card comes the first again
+  const goCard = i => { clearTimeout(settleT); want = clampI(Math.round(i)); };
+  // after free movement (drag, wheel), come to rest on the nearest card
+  const settleSoon = () => { clearTimeout(settleT); settleT = setTimeout(() => goCard(want), 160); };
   let SIDE = 0.82;                                    // where a side card's centre sits (fraction of half-width); further out on phones
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
   function place() {
@@ -218,7 +211,7 @@
   let drag = null;
   stage.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
-    drag = { x: e.clientX, y: e.clientY, s: curScroll(), moved: false, lx: e.clientX, lt: performance.now(), vx: 0, id: e.pointerId };
+    drag = { x: e.clientX, y: e.clientY, s: want, moved: false, lx: e.clientX, lt: performance.now(), vx: 0, id: e.pointerId };
   });
   addEventListener('pointermove', e => {
     if (drag && e.pointerId === drag.id) {
@@ -226,7 +219,7 @@
       if (!drag.moved && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(e.clientY - drag.y)) { drag.moved = true; stage.classList.add('is-drag'); try { stage.setPointerCapture(e.pointerId); } catch (er) {} }
       if (drag.moved) {
         const now = performance.now(); drag.vx = (e.clientX - drag.lx) / Math.max(1, now - drag.lt); drag.lx = e.clientX; drag.lt = now;
-        scrollToY(drag.s - dx / unitPx() * perCard(), true);
+        want = clampI(drag.s - dx / unitPx());
       }
     }
     // the middle card leans toward the pointer
@@ -249,12 +242,14 @@
     const r = stage.getBoundingClientRect(), x = e.clientX - (r.left + SW / 2), cw = (W / visW) * SW / 2;
     if (e.detail && Math.abs(x) > cw) { e.preventDefault(); step(x < 0 ? -1 : 1); }
   });
-  // sideways trackpad swipes scroll the page by the same amount a drag would
+  // The wheel moves the cards only while the pointer is over them and the section is in view.
   stage.addEventListener('wheel', e => {
-    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-    e.preventDefault();
-    const y = curScroll() + e.deltaX / unitPx() * perCard();
-    window.sdsLenis ? window.sdsLenis.scrollTo(Math.max(pinTop(), Math.min(pinTop() + pinLen(), y))) : scrollBy(0, e.deltaX / unitPx() * perCard());
+    if (!ready || e.ctrlKey) return;
+    const side = Math.abs(e.deltaX) > Math.abs(e.deltaY), d = side ? e.deltaX : e.deltaY;
+    const r = stage.getBoundingClientRect(), mid = r.top + r.height / 2;
+    if (!side && (mid < innerHeight * 0.3 || mid > innerHeight * 0.7)) return;     // still arriving: scroll the page
+    e.preventDefault(); e.stopPropagation();                                       // keep it from the smooth-scroll too
+    clearTimeout(settleT); want = clampI(want + (e.deltaMode === 1 ? d * 16 : d) / 320); settleSoon();
   }, { passive: false });
   link.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); step(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } });
 
@@ -262,8 +257,7 @@
   let live = false, raf = 0, lastMid = -1, vel = 0, clock = 0, lastPos = 0, lastT = 0;
   function frame(now) {
     const dt = Math.min(0.05, lastT ? (now - lastT) / 1000 : 0.016); lastT = now; clock += dt;
-    const raw = Math.max(0, Math.min(n - 1, (scrollY - pinTop()) / Math.max(1, perCard())));
-    tgt = calm ? Math.round(raw) : magnet(raw);
+    tgt = calm ? Math.round(want) : magnet(want);
     pos += (tgt - pos) * (1 - Math.exp(-dt * (calm ? 30 : 9)));            // frame-rate independent glide
     if (Math.abs(tgt - pos) < 0.0005) pos = tgt;
     vel += (((pos - lastPos) / Math.max(dt, 0.001)) - vel) * 0.2; lastPos = pos;

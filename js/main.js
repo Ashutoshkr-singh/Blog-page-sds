@@ -20,8 +20,11 @@
 
   /* ---------- Search shortcut ---------- */
   const q = $('#q');
-  addEventListener('keydown', e => { if (e.key === '/' && document.activeElement !== q && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); } });
-  q.addEventListener('input', () => { state.q = q.value.trim().toLowerCase(); state.page = 1; render(true); });
+  // search.js owns the box; pressing Enter ("Search all posts for …") filters the grid here
+  window.sdsApplySearch = text => {
+    q.value = text; state.q = text.trim().toLowerCase(); state.page = 1; render(true);
+    if (text) { const top = document.getElementById('posts').getBoundingClientRect().top + scrollY - 80; window.sdsScrollTo ? window.sdsScrollTo(top) : scrollTo({ top, behavior: 'smooth' }); }
+  };
 
   /* ---------- Dropdowns ---------- */
   const ddT = $('#ddTopics'), ddS = $('#ddSort');

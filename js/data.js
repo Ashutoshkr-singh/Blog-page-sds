@@ -29,3 +29,13 @@ window.POSTS = [
 })();
 window.TOPICS = ['Engineering', 'Design', 'Machine learning', 'Events', 'Open source', 'Backend', 'DevOps'];
 window.SITE_PAGES = ['Projects', 'News', 'Blog', 'About', 'Contact'];
+
+// Section headings inside each article (id, text), so search can jump straight to a section.
+// Only post 1 has a written article so far.
+window.POST_SECTIONS = {
+  1: [['where-the-time-went', 'Where the 14 minutes went'], ['cache-what-never-changes', 'Step 1: cache what never changes'],
+      ['run-tests-side-by-side', 'Step 2: run tests side by side'], ['the-bug-that-hid', 'The bug that hid for a month'],
+      ['how-we-caught-it', 'How we caught it'], ['what-we-would-tell-our-past-selves', 'What we would tell our past selves']]
+};
+// Searches we suggest before anyone types (until real search counts exist, see search.js)
+window.TRENDING = ['CI caching', 'Embeddings', 'Kubernetes', 'Type system', 'Hackathon'];
