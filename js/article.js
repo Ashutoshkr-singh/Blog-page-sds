@@ -6,6 +6,8 @@
   const toast = m => window.toast && window.toast(m);
   const snd = k => window.sdsSound && window.sdsSound[k] && window.sdsSound[k]();
   const id = parseInt(new URLSearchParams(location.search).get('id'), 10) || 1;
+  // a link to a post that doesn't exist goes to the not-found page instead of quietly showing another post
+  if (!window.POSTS.some(x => x.id === id)) { location.replace('404.html?why=post'); return; }
   const A = window.findPost(id), P = A.post;
 
   /* ---------- Header ---------- */

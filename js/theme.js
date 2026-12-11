@@ -118,3 +118,88 @@
     const f = e.target.closest('[data-follow-sun]'); if (f) window.followSun({ currentTarget: f });
   });
 })();
+
+// shows the not-found page, with its game, when the network is gone (see sw.js)
+if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+/* ---------- Loading screen: only when a page is actually slow ----------
+   From a reference loader (shaah1d), measured frame by frame:
+   - a solid block ping-pongs across a bar of sparse dots, sine-eased: slow into each end, fast in the middle
+   - one crossing takes ~1.3s, then it rests ~0.25s against the end
+   - at full speed the block stretches to ~1.6x its width, and a denser dither trails behind it,
+     longer the faster it goes (two steps: packed dots next to the block, then half-packed) */
+(function () {
+  const CROSS = 1300, REST = 250, CELL = 4, BLOCK = 0.075;   // block = 7.5% of the bar, as in the reference
+  const wrap = document.createElement('div'); wrap.className = 'loader'; wrap.setAttribute('role', 'status'); wrap.setAttribute('aria-label', 'Loading');
+  const cv = document.createElement('canvas'); wrap.appendChild(cv);
+  document.documentElement.appendChild(wrap);
+  const g = cv.getContext('2d');
+  let raf = 0, shownAt = 0, timer = null;
+  const FLAG = 'sds-loading';
+  // continuity across pages: if the last page was showing the loader when it left, this one starts with it
+  // already up, at the same point of its motion (time is read from the clock, not from when this page started),
+  // so the hand-over looks like one loader that never stopped
+  let carried = false;
+  try { carried = Date.now() - (+sessionStorage.getItem(FLAG) || 0) < 15000; sessionStorage.removeItem(FLAG); } catch (e) {}
+
+  function frame(now) {
+    const dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#e5484d';
+    // where we are in the back-and-forth
+    const per = CROSS + REST, k = Date.now() % (per * 2), leg = Math.floor(k / per), u = Math.min(1, (k % per) / CROSS);
+    const e = (1 - Math.cos(Math.PI * u)) / 2, speed = Math.sin(Math.PI * u);           // eased position, and how fast we are (0 at the ends, 1 mid-way)
+    const dir = leg === 0 ? 1 : -1, bw = W * BLOCK * (1 + 0.6 * speed);
+    const x = (leg === 0 ? e : 1 - e) * (W - bw);
+    const trail = bw * (0.4 + 1.2 * speed);                                              // dither length behind the block
+    const cols = Math.floor(W / CELL), rows = Math.floor(H / CELL);
+    for (let c = 0; c < cols; c++) {
+      const cx = c * CELL + CELL / 2;
+      if (cx >= x && cx <= x + bw) continue;                                             // the block draws itself
+      const behind = dir > 0 ? x - cx : cx - (x + bw);                                    // distance behind the block, in px
+      for (let r = 0; r < rows; r++) {
+        let on;
+        if (behind > 0 && behind < trail * 0.5) on = true;                               // packed
+        else if (behind > 0 && behind < trail) on = (c + r) % 2 === 0;                   // half-packed
+        else on = (r % 2 === 0) && ((c + (r >> 1)) % 2 === 0);                           // the resting pattern: sparse, staggered
+        if (on) g.fillRect(c * CELL + 0.75, r * CELL + 0.75, CELL - 1.5, CELL - 1.5);
+      }
+    }
+    g.fillRect(x, 0, bw, rows * CELL);
+    raf = requestAnimationFrame(frame);
+  }
+  function show(instant) {
+    if (wrap.classList.contains('is-on')) return;
+    shownAt = performance.now();
+    if (instant) { wrap.classList.add('is-instant'); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.remove('is-instant'))); }
+    wrap.classList.add('is-on'); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+  }
+  function hide() {
+    clearTimeout(timer); if (!wrap.classList.contains('is-on')) return;
+    // once shown, stay for at least one crossing so it never just flickers
+    const left = Math.max(0, 500 - (performance.now() - shownAt));
+    // wait for two frames after load so the page underneath has painted, then lift the loader off it
+    setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+      wrap.classList.add('is-leaving'); wrap.classList.remove('is-on');
+      setTimeout(() => { wrap.classList.remove('is-leaving'); if (!wrap.classList.contains('is-on')) cancelAnimationFrame(raf); }, 460);
+    })), left);
+  }
+  // this page: still loading after 0.3s → show it until everything has arrived
+  if (document.readyState !== 'complete') {
+    if (carried) show(true); else timer = setTimeout(show, 300);
+    addEventListener('load', hide);
+  }
+  // leaving: a link to another page of this site that hasn't opened after 0.3s
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href]');
+    if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank' || a.hasAttribute('download')) return;
+    const u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search)) return;
+    clearTimeout(timer); timer = setTimeout(show, 300);
+  });
+  // leaving while it's up: tell the next page to pick it up without a gap
+  addEventListener('pagehide', () => { if (wrap.classList.contains('is-on')) try { sessionStorage.setItem(FLAG, Date.now()); } catch (e) {} });
+  addEventListener('pageshow', e => { if (e.persisted) { clearTimeout(timer); wrap.classList.remove('is-on'); cancelAnimationFrame(raf); } });
+  window.sdsLoader = { show, hide };
+})();

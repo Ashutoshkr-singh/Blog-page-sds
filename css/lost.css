@@ -1,0 +1,73 @@
+/* Not-found / offline page: "4 [game] 4". The grid stands in for the 0. */
+.lost-page{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
+.lost{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding-block:var(--space-48) var(--space-64);gap:var(--space-16)}
+.lost__title{display:flex;flex-direction:column;align-items:center;gap:var(--space-8);text-wrap:balance;margin:0}
+.lost__l1{line-height:1.1}
+/* the dare: smaller and quieter than the headline, so the headline stays the biggest thing */
+.lost__l2{font-size:var(--h3-size);line-height:var(--h3-line-height);font-weight:500;color:var(--text-light)}
+.lost__score{color:var(--text-light);font-variant-numeric:tabular-nums;margin:var(--space-8) 0 0}
+.lost__score b{font-weight:500;color:var(--text-main)}
+
+.lost__stage{--g:clamp(204px,26vw,300px);display:flex;align-items:center;justify-content:center;gap:clamp(var(--space-8),2vw,var(--space-24));margin-block:var(--space-32) var(--space-16)}
+.lost__four{font-weight:700;font-size:calc(var(--g) * 1.22);line-height:.78;letter-spacing:-.04em;color:var(--text-main);user-select:none;transition:color var(--duration-base) var(--ease-out)}
+
+.ttt{position:relative;width:var(--g);height:var(--g);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr)}
+.ttt__lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ttt__lines path{fill:none;stroke:var(--text-main);stroke-width:4;stroke-linecap:round;transition:stroke var(--duration-base) var(--ease-out)}
+.ttt__cell{position:relative;display:grid;place-items:center;border:0;background:none;padding:0;cursor:pointer;border-radius:var(--radius-md)}
+.ttt__cell:disabled{cursor:default}
+.ttt__cell:focus-visible{outline:2px solid var(--focus);outline-offset:-6px}
+/* a faint cross where you'd play */
+.ttt__cell:not(:disabled):hover::before{content:"\00d7";font-size:calc(var(--g) * .3);line-height:1;color:var(--text-faint)}
+.ttt.is-thinking .ttt__cell{cursor:progress}
+
+/* your cross: two pencil strokes, the second starting as the first lifts */
+.ttt__x,.ttt__o{width:100%;height:100%;overflow:visible;filter:url(#pencil)}
+.ttt__x path{fill:none;stroke:var(--text-main);stroke-width:7;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 170ms cubic-bezier(.3,0,.2,1) forwards;transition:stroke var(--duration-base) var(--ease-out)}
+.ttt__x path + path{animation-delay:150ms}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+/* our move: a 0 drawn in one loop, slow at the start and end like a hand */
+.ttt__o path{fill:none;stroke:var(--brand);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 440ms cubic-bezier(.45,0,.25,1) forwards;transition:stroke var(--duration-base) var(--ease-out)}
+.ttt__cell{perspective:400px}
+
+/* when it's over everything else steps back */
+.ttt.is-over .ttt__lines path,.ttt.is-over .ttt__x path{stroke:var(--text-faint)}
+.ttt.is-over .ttt__cell:not(.is-win) .ttt__o path{stroke:var(--text-faint)}
+.lost:has(.ttt.is-over) .lost__four{color:var(--text-faint)}
+
+.lost__status{min-height:1.5em;color:var(--brand);margin:0}
+.lost__actions{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space-12)}
+
+
+@media (max-width:640px){
+  .lost{padding-block:var(--space-32) var(--space-48)}
+  .lost__stage{--g:min(204px,58vw);gap:var(--space-4)}
+  .lost__four{font-size:calc(var(--g) * .62)}
+}
+@media (prefers-reduced-motion:reduce){
+  .ttt__x path,.ttt__o path{animation:none;stroke-dashoffset:0}
+  .ttt__pen.is-drawn path{transition:none}
+  .lost__caret{animation:none}
+}
+
+/* the pen stroke through the line we "won" */
+.ttt__pen{position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none;overflow:visible;filter:url(#pencil)}
+.ttt__pen path{fill:none;stroke:var(--text-main);stroke-width:5;stroke-linecap:round;stroke-dasharray:420;stroke-dashoffset:420}
+.ttt__pen.is-drawn path{transition:stroke-dashoffset 380ms cubic-bezier(.5,0,.2,1);stroke-dashoffset:0}
+
+/* your score: it flicks to 1 for a moment, in red, then drops back to 0 */
+.lost__score b{display:inline-block}
+.lost__you.is-tease{color:var(--brand)}
+
+/* the last word, typed out with the logo's cursor block */
+.lost__quip{margin:0;color:var(--text-main);min-height:1.5em;display:flex;align-items:center;justify-content:center;gap:2px}
+.lost__quip[hidden]{display:none}
+.lost__caret{width:7px;height:1.1em;background:var(--brand);animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+
+/* graphite specks and the broken pieces of a cross */
+.lost__flecks{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.lost__fleck{position:absolute;background:var(--text-main);border-radius:1px;opacity:.85}
+.lost__fleck.is-shard{border-radius:3px;opacity:1}
+.lost__filters{position:absolute;width:0;height:0}

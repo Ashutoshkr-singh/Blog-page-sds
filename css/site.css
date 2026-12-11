@@ -278,3 +278,14 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .srow__main.is-long{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
 .srow__side{margin-left:var(--space-8)}
 .srow__main mark{background:none}
+/* Loading screen: only when a page is slow (over 0.3s). A dotted bar in the middle of the page with a solid block
+   sliding end to end through it, trailing denser dots. Drawn on a canvas by js/theme.js. */
+.loader{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:var(--bg-page);opacity:0;visibility:hidden;transition:opacity 200ms var(--ease-out),visibility 0s linear 200ms}
+.loader.is-on{opacity:1;visibility:visible;transition:opacity 200ms var(--ease-out),visibility 0s}
+.loader canvas{display:block;width:min(320px,64vw);height:28px;transition:transform 420ms var(--ease-out),opacity 300ms var(--ease-out)}
+/* one layer of its own in page-to-page transitions, so old and new page hand the same loader over without a crossfade */
+.loader{view-transition-name:sds-loader}
+.loader.is-instant,.loader.is-instant canvas{transition:none}
+/* leaving: the bar shrinks away a touch while the screen behind it fades off the page */
+.loader.is-leaving{transition:opacity 420ms var(--ease-out) 80ms,visibility 0s linear 500ms}
+.loader.is-leaving canvas{transform:scale(.92);opacity:0}
