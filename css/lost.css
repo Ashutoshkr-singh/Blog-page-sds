@@ -42,7 +42,7 @@
 
 @media (max-width:640px){
   .lost{padding-block:var(--space-32) var(--space-48)}
-  .lost__stage{--g:min(204px,58vw);gap:var(--space-4)}
+  .lost__stage{--g:min(204px,52vw);gap:var(--space-4)}
   .lost__four{font-size:calc(var(--g) * .62)}
 }
 @media (prefers-reduced-motion:reduce){

@@ -108,7 +108,10 @@
     // look a little ahead (where a fast scroll is heading), so it is gone before the section arrives
     const ahead = window.sdsLenis ? Math.max(0, window.sdsLenis.targetScroll - scrollY) : 0;
     const away = more.getBoundingClientRect().top - ahead < innerHeight * 1.05;
-    ruler.classList.toggle('is-away', away); tocBtn.classList.toggle('is-away', away);
+    ruler.classList.toggle('is-away', away);
+    // the floating contents button also waits until reading has started, so it never covers the "In short" box
+    const prose = document.getElementById('prose'), early = prose && prose.getBoundingClientRect().top > innerHeight * 0.5;
+    tocBtn.classList.toggle('is-away', away || early);
     // scroll ratchet: one soft click each time the number changes (0.01 steps), a firmer one on every 0.10
     // (sound starts after the first click on the page)
     const notch = Math.round(p * 100);

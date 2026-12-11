@@ -289,3 +289,14 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 /* leaving: the bar shrinks away a touch while the screen behind it fades off the page */
 .loader.is-leaving{transition:opacity 420ms var(--ease-out) 80ms,visibility 0s linear 500ms}
 .loader.is-leaving canvas{transform:scale(.92);opacity:0}
+
+/* The sort menu sits at the right end of the toolbar: open it towards the left so it never runs off a phone screen */
+#sortMenu{left:auto;right:0}
+.menu{max-width:calc(100vw - 2 * var(--space-16))}
+/* Touch screens: footer links get a full-size tap row; html keeps pull-to-refresh, tap flashes are ours */
+@media (pointer: coarse){
+  .footer__top a,.footer__links a,.footer__links .theme{display:inline-flex;align-items:center;min-height:40px}
+  .footer__top div > a{display:flex}
+}
+html{-webkit-tap-highlight-color:transparent}
+a,button,[role="slider"],label{touch-action:manipulation}

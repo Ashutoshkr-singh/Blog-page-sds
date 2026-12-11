@@ -203,3 +203,12 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListe
   addEventListener('pageshow', e => { if (e.persisted) { clearTimeout(timer); wrap.classList.remove('is-on'); cancelAnimationFrame(raf); } });
   window.sdsLoader = { show, hide };
 })();
+
+/* ---------- Phone browser bar matches the page colour, light or dark ---------- */
+(function () {
+  const m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m);
+  const paint = () => { const c = getComputedStyle(document.documentElement).getPropertyValue('--bg-page').trim(); if (c) m.content = c; };
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  paint(); addEventListener('DOMContentLoaded', paint);
+})();
+

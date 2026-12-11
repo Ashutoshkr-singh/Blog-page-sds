@@ -1,8 +1,8 @@
 // Offline fallback only. Pages always come from the network; when the network is gone,
 // the not-found page (with its game) is shown in "offline" mode instead of the browser's error.
-const CACHE = 'sds-offline-10';
+const CACHE = 'sds-offline-11';
 const FILES = ['404.html', 'tokens/palette.css', 'tokens/brand.css', 'tokens/roles.css', 'tokens/type.css', 'tokens/spacing.css', 'tokens/motion.css',
-  'css/site.css?v=16', 'css/article.css?v=33', 'css/lost.css?v=6', 'js/theme.js?v=7', 'js/lost.js?v=6'];
+  'css/site.css?v=17', 'css/article.css?v=34', 'css/lost.css?v=7', 'js/theme.js?v=8', 'js/lost.js?v=6'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

@@ -265,7 +265,7 @@ body:has(.ruler.is-hover,.ruler:focus-within,.ruler.is-drag) .nextprev{opacity:.
      over free space instead of pushing the buttons onto the next line */
   .acts{flex-direction:row;border-top:0;padding-top:0;flex:none;width:calc(88px + var(--space-12));justify-content:flex-end;margin-left:auto;position:relative;z-index:1}
   .post__head{padding-bottom:var(--space-24)}
-  .post__side{max-width:none;margin-top:var(--space-48)}
+  .post__side{max-width:none;margin-top:var(--space-48);margin-right:0}   /* the desktop right margin pushed it off the left edge on phones */
   .nextprev{position:static;flex-direction:row}
   .np{flex:1}
   .shelf{--cw:clamp(260px,44vw,360px)}
@@ -412,3 +412,9 @@ mark.qhit{background:var(--accent-light);color:var(--text-main);border-radius:3p
 /* matches from the search box, like the browser's find; the chosen one is stronger */
 mark.sfind{background:var(--careful-light);color:inherit;border-radius:2px}
 mark.sfind.is-current{background:var(--accent-light);box-shadow:0 0 0 2px var(--accent-light)}
+
+/* Touch screens: small links get a bigger invisible hit area (about 44px) without changing how they look */
+@media (pointer: coarse){
+  .prose .anchor,.tag{position:relative}
+  .prose .anchor::after,.tag::after{content:"";position:absolute;inset:-9px}
+}
