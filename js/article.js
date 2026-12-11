@@ -228,14 +228,7 @@
   const score = p => p.topics.filter(t => base.topics.includes(t)).length;
   const picks = others.slice().sort((a, b) => score(b) - score(a) || b.date.localeCompare(a.date)).slice(0, 6);
   $('#moreSub').textContent = `If this one clicked, these will too. More on ${base.topics.join(' and ')} from the people at SDSLabs.`;
-  $('#shelf').innerHTML = picks.map(p => `<article class="card">
-      <div class="card__art">${window.cardArt(p)}</div>
-      <div class="card__body">
-        <p class="meta t-label"><span>By ${esc(p.author)}</span><i></i><span>${p.read} min read</span></p>
-        <h3 class="card__title t-h4"><a href="article.html?id=${p.id}">${esc(p.title)}</a></h3>
-        <p class="card__sum t-small">${esc(p.sum)}</p>
-        <div class="tags">${p.topics.map(t => `<span class="tag t-label">${esc(t)}</span>`).join('')}</div>
-      </div></article>`).join('');
+  $('#shelf').innerHTML = picks.map(window.cardHTML).join(''); window.mountCards($('#shelf'));
   /* Keep reading: a curved row. The middle card faces you; the others turn in toward it, like the inside of a ring.
      It is still a normal sideways scroll (trackpad, touch, keys), snapped to the middle; mouse users can drag it too.
      The middle card leans gently toward the pointer. */

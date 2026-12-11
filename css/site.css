@@ -90,19 +90,54 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .count{border:1px solid var(--line);border-radius:var(--radius-sm);padding:0 var(--space-8);color:var(--text-light)}
 .results__range{color:var(--text-light)}
 
-.grid{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--card-gap);transform-style:preserve-3d}
-.card{position:relative;display:flex;flex-direction:column;background:var(--bg-box);border:1px solid var(--line-soft);border-radius:var(--radius-lg);padding:var(--space-12);will-change:transform;cursor:pointer;box-shadow:0 1px 2px color-mix(in srgb,var(--text-main) 4%,transparent),0 24px 48px -28px color-mix(in srgb,var(--text-main) 30%,transparent);transition:box-shadow var(--duration-base) var(--ease-out),border-color var(--duration-base)}
-.card:hover{border-color:var(--line);box-shadow:0 2px 4px color-mix(in srgb,var(--text-main) 5%,transparent),0 40px 70px -30px color-mix(in srgb,var(--text-main) 38%,transparent)}
+/* Card grid. Width and gap are two variables (--card-w, --card-gap) so they are easy to tune: open the page with ?tune */
+.listing{--card-w:372px;--card-gap:var(--space-40)}
+.listing>.wrap{width:min(calc(3 * var(--card-w) + 2 * var(--card-gap)),100% - 2*var(--space-32))}
+.grid{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,var(--card-w)));justify-content:center;gap:var(--card-gap)}
+/* the card's box stays still (it is what the mouse is over); only its face (.card__in) leans toward the cursor */
+.card{position:relative;display:flex;will-change:transform;cursor:pointer}
+.card__in{position:relative;flex:1;display:flex;flex-direction:column;background:var(--bg-box);border:1px solid var(--line-soft);border-radius:var(--radius-lg);padding:var(--space-12);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--bg-dim) 4%,transparent),0 24px 48px -28px color-mix(in srgb,var(--bg-dim) 30%,transparent);
+  transition:box-shadow var(--duration-base) var(--ease-out),border-color var(--duration-base);transform-origin:50% 50%}
+.card:hover .card__in{border-color:var(--line);box-shadow:0 2px 4px color-mix(in srgb,var(--bg-dim) 5%,transparent),0 40px 70px -30px color-mix(in srgb,var(--bg-dim) 38%,transparent)}
 .card__art{position:relative;aspect-ratio:16/10;border-radius:var(--radius-md);overflow:hidden;background:var(--bg-soft)}
 .card__art svg{width:100%;height:100%;display:block;transition:transform var(--duration-slow) var(--ease-out)}
 .card:hover .card__art svg{transform:scale(1.05)}
+/* the 3D picture: a plain neutral stage (like a product shot), the object carries the topic colour */
+/* dark mode: bg-box and bg-soft are the same step there, so the card gets a visible edge and its picture sits in a darker well */
+[data-theme="dark"] .card__in{border-color:var(--line)}
+[data-theme="dark"] .card:hover .card__in{border-color:var(--line-dark)}
+[data-theme="dark"] .card__art{background:var(--bg-page)}
+.card__scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.card__art.has-scene svg{visibility:hidden}
 .card__body{display:flex;flex-direction:column;gap:var(--card-inner-gap);padding:var(--space-20) var(--space-12) var(--space-12);flex:1}
-.meta{display:flex;align-items:center;gap:var(--space-12);color:var(--text-light)}
-.meta i{flex:1;height:1px;background:var(--line-soft)}
+.meta{display:flex;align-items:center;gap:var(--space-12);color:var(--text-light);min-width:0}
+.meta i{flex:1;min-width:var(--space-12);}
+.meta__read{flex:none}
+/* who wrote it: small round avatars (overlapping when there are several) + names */
+.who{display:flex;align-items:center;gap:var(--space-8);min-width:0}
+.who__avs{display:flex;flex:none;padding-left:var(--space-4)}
+.who__name{color:var(--text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{display:grid;place-items:center;border-radius:var(--radius-full);font-family:var(--font-sans);font-weight:600;letter-spacing:.02em}
+.av--0{background:var(--accent-light);color:var(--text-main)}
+.av--1{background:var(--note-light);color:var(--note)}
+.av--2{background:var(--good-light);color:var(--good)}
+.av--3{background:var(--topic-bg);color:var(--topic-text)}
+.who .av{width:24px;height:24px;margin-left:calc(var(--space-4) * -1 - 2px);font-size:10px;border:2px solid var(--bg-box)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .card__title{color:var(--text-main);transition:color var(--duration-fast)}
 .card:hover .card__title{color:var(--link)}
 .card__title a::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .card__sum{color:var(--text-light);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* width tuner (only with ?tune in the address) */
+.tune{position:fixed;left:var(--space-16);bottom:var(--space-16);z-index:90;width:260px;display:flex;flex-direction:column;gap:var(--space-12);padding:var(--space-16);background:var(--bg-box);color:var(--text-main);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:0 16px 40px -16px color-mix(in srgb,var(--bg-dim) 35%,transparent)}
+.tune label{display:flex;flex-direction:column;gap:var(--space-4)}
+.tune label span{display:flex;justify-content:space-between;color:var(--text-light)}
+.tune label b{font-family:var(--font-mono);font-weight:500;color:var(--text-main)}
+.tune input{accent-color:var(--button);width:100%}
+.tune__row{display:flex;gap:var(--space-8)}
+.tune button{flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);color:var(--text-main);transition:background var(--duration-fast)}
+.tune button:hover{background:var(--bg-hover)}
 .tags{display:flex;flex-wrap:wrap;gap:var(--space-8);margin-top:auto;padding-top:var(--space-4)}
 .tag{background:var(--topic-bg);color:var(--topic-text);border-radius:var(--radius-sm);padding:var(--space-4) var(--space-8);position:relative;z-index:1}
 .empty{text-align:center;color:var(--text-light);padding:var(--space-64) 0}
@@ -172,13 +207,24 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .toast.is-on{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- RESPONSIVE ---------- */
-@media (max-width: 1080px){.grid{grid-template-columns:repeat(2,1fr)}.search{width:240px}.search:focus-within{width:300px}}
+/* Footer sun dial: the page follows the sun over Roorkee (see theme.js) */
+.sky{display:inline-flex;align-items:center;gap:var(--space-8)}
+.sky__dial{width:48px;height:23px;overflow:visible;flex:none}
+.sky__arc{fill:none;stroke:var(--line-dark);stroke-width:1.2;stroke-dasharray:2 3}
+.sky__ground{stroke:var(--text-faint);stroke-width:1.2}
+.sky__body{transition:transform 1200ms var(--ease-out)}
+.sky__sun{fill:var(--brand);transition:opacity var(--duration-base)}
+.sky__moon{fill:var(--bg-soft);stroke:var(--text-light);stroke-width:1.4;opacity:0;transition:opacity var(--duration-base)}
+.sky.is-night .sky__sun{opacity:0}.sky.is-night .sky__moon{opacity:1}
+.sky__text{color:var(--text-faint)}
+.footer__links{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-16) var(--space-24)}
+@media (max-width: 1080px){.grid{grid-template-columns:repeat(2,minmax(0,var(--card-w)))}.listing>.wrap{width:min(calc(2 * var(--card-w) + var(--card-gap)),100% - 2*var(--page-margin))}.search{width:240px}.search:focus-within{width:300px}}
 @media (max-width: 1023px){.footer__top{grid-template-columns:minmax(0,1fr);gap:var(--space-48)}.sub{max-width:none}}
 @media (max-width: 640px){
   .nav__inner{height:64px}
   .search{width:44px;padding:0;justify-content:center}.search input,.search kbd{display:none}
   .hero{--hero-h:600px;--overlap:120px}.hero__content{padding-top:96px}.hero__title{font-size:calc(var(--display-size) * 2)}
-  .grid{grid-template-columns:1fr}
+  .listing{--card-gap:var(--card-gap-m,var(--space-24))}.grid{grid-template-columns:minmax(0,1fr)}.listing>.wrap{width:calc(100% - 2*var(--page-margin))}
   .filterbar{flex-wrap:wrap}.results{flex-direction:column;align-items:flex-start;gap:var(--space-4)}
   .cols{grid-template-columns:repeat(2,minmax(0,1fr))}.sub__title{font-size:var(--h2-size)}.sub__row{flex-wrap:wrap}.sub__row input{flex-basis:100%}
   .footer__bottom{flex-direction:column;gap:var(--space-12)}

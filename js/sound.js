@@ -13,7 +13,7 @@
       noise = ctx.createBuffer(1, ctx.sampleRate * 0.25, ctx.sampleRate);
       const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       // master bus: gentle compression keeps every click the same loudness, a high-pass removes rumble
-      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4; comp.attack.value = 0.001; comp.release.value = 0.05;
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -8; comp.ratio.value = 4; comp.attack.value = 0.001; comp.release.value = 0.05;
       const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90;
       bus = ctx.createGain(); bus.gain.value = 0.9;
       bus.connect(hp).connect(comp).connect(ctx.destination);
@@ -89,14 +89,20 @@
     },
     // reading ruler, kept very quiet so it never gets in the way of reading:
     // level 0 = each 0.01 (a faint high tick, no vibration), 1 = each 0.10, 2 = a new section
-    tiny(level = 0) {
+    // speed (px/ms): reading drifts at ~0.1–0.4, a flick or skim runs at 2–6. Quiet while reading,
+    // clearly audible (about 4x) when skimming, so people notice the ruler is there.
+    tiny(level = 0, speed = 0) {
       const now = performance.now();
-      if (now - (this._lt || 0) < 16) return;          // at most one click per frame
+      // 0 while reading (under ~0.6 px/ms), 1 when skimming (2.5+ px/ms; a fast wheel measures ~3)
+      const fast = Math.max(0, Math.min(1, (speed - 0.6) / 1.9));
+      // spaced out when fast, so it reads as a ratchet, not a hiss
+      if (now - (this._lt || 0) < 16 + fast * 30) return;
       this._lt = now;
       if (ok()) {
-        const t = ctx.currentTime + 0.003, k = [0.12, 0.22, 0.32][level] || 0.12;
+        const loud = 1 + fast * 5;                       // up to 6x (about +15 dB) when skimming
+        const t = ctx.currentTime + 0.003, k = ([0.12, 0.22, 0.32][level] || 0.12) * loud;
         burst(t, { freq: jit(6800, 0.05), q: 4, gain: 0.16 * k, dur: 0.005 });                         // faint tick only
-        if (level) burst(t, { freq: jit(2800, 0.05), q: 8, gain: 0.08 * k, dur: 0.014 });               // a little body on 0.10 / sections
+        if (level || fast > 0.25) burst(t, { freq: jit(2800, 0.05), q: 8, gain: 0.08 * k, dur: 0.014 });               // a little body on 0.10 / sections
       }
       if (level) buzz(level === 2 ? 10 : 5);            // phones: a light tap on 0.10 and on a new section only
     },

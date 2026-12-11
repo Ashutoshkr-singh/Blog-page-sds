@@ -1,6 +1,6 @@
 // Sample posts (realistic placeholders until the CMS exists)
 window.POSTS = [
-  { id: 1,  title: 'We cut our CI time from 14 minutes to 3', sum: 'Caching, parallel jobs and one embarrassing config bug that quietly cost us a month of waiting.', author: 'Aarav Shah', read: 8, date: '2026-11-28', topics: ['Engineering', 'DevOps'] },
+  { id: 1,  title: 'We cut our CI time from 14 minutes to 3', sum: 'Caching, parallel jobs and one embarrassing config bug that quietly cost us a month of waiting.', author: 'Aarav Shah', authors: ['Aarav Shah', 'Riya Mehta', 'Ishaan Verma'], read: 8, date: '2026-11-28', topics: ['Engineering', 'DevOps'] },
   { id: 2,  title: 'Embeddings, explained with one spreadsheet', sum: 'No maths degree needed. Just rows, columns and a little curiosity about how machines compare words.', author: 'Kabir Jain', read: 10, date: '2026-11-21', topics: ['Machine learning'] },
   { id: 3,  title: 'Designing a type system for our own blog', sum: 'Rules first, values second: how we picked every size, line height and gap on the page you are reading.', author: 'Ananya Rao', read: 6, date: '2026-11-14', topics: ['Design'] },
   { id: 4,  title: 'What we learned running hackathon infrastructure', sum: 'Two thousand users, one weekend, and a dashboard that said everything was fine until it was not.', author: 'Dev Thomas', read: 12, date: '2026-11-07', topics: ['Events', 'Engineering'] },

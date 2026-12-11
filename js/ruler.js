@@ -85,7 +85,11 @@
   addEventListener('keydown', e => { if (e.key === 'Escape') openToc(false); });
 
   // ---------- every frame ----------
+  // how fast the page is moving (px per ms, smoothed): slow = reading, fast = skimming. The tick gets louder with speed.
+  let lastY = scrollY, lastT = performance.now(), speed = 0;
   function frame() {
+    const nowT = performance.now(), dtT = Math.max(1, nowT - lastT), v = Math.abs(scrollY - lastY) / dtT;
+    speed += (v - speed) * (v > speed ? 0.35 : 0.08); lastY = scrollY; lastT = nowT;
     p = toP(scrollY);
     shown = reduced || drag ? p : shown + (p - shown) * 0.25;
     if (Math.abs(p - shown) < 0.0005) shown = p;
@@ -106,11 +110,11 @@
     // scroll ratchet: one soft click each time the number changes (0.01 steps), a firmer one on every 0.10
     // (sound starts after the first click on the page)
     const notch = Math.round(p * 100);
-    if (notch !== lastNotch) { if (lastNotch !== -1 && hoverY === null && !drag) snd() && snd().tiny && snd().tiny(notch % 10 === 0 ? 1 : 0); lastNotch = notch; }
+    if (notch !== lastNotch) { if (lastNotch !== -1 && hoverY === null && !drag) snd() && snd().tiny && snd().tiny(notch % 10 === 0 ? 1 : 0, speed); lastNotch = notch; }
     // current section (same rule as the needle)
     let c = 0; secs.forEach((s, k) => { if (p + 0.004 >= secP(s)) c = k; });
     if (c !== cur) {
-      if (cur !== -1 && !drag) snd() && snd().tiny && snd().tiny(2);
+      if (cur !== -1 && !drag) snd() && snd().tiny && snd().tiny(2, speed);
       cur = c;
       labels.forEach((l, k) => l.classList.toggle('is-on', k === c));
       document.querySelectorAll('#tocSheet a').forEach((a, k) => a.classList.toggle('is-on', k === c));

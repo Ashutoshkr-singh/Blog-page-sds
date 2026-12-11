@@ -54,22 +54,28 @@
     return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src); });
   }
   async function drawCard(card) {
-    const box = card.getBoundingClientRect(), k = TW / box.width, H = Math.round(box.height * k);
+    const face = card.querySelector('.card__in') || card, box = face.getBoundingClientRect(), k = TW / box.width, H = Math.round(box.height * k);
     const cv = document.createElement('canvas'); cv.width = TW; cv.height = H;
     const ctx = cv.getContext('2d'); ctx.scale(k, k);
     const at = el => { const r = el.getBoundingClientRect(); return { x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height }; };
-    const cs = getComputedStyle(card), rad = parseFloat(cs.borderTopLeftRadius) || 16;
+    const cs = getComputedStyle(face), rad = parseFloat(cs.borderTopLeftRadius) || 16;
     rr(ctx, .5, .5, box.width - 1, box.height - 1, rad); ctx.fillStyle = cs.backgroundColor; ctx.fill();
     ctx.lineWidth = 1; ctx.strokeStyle = cs.borderTopColor; ctx.stroke();
     // picture
     const artEl = card.querySelector('.card__art'), a = at(artEl), ar = parseFloat(getComputedStyle(artEl).borderTopLeftRadius) || 12;
-    ctx.save(); rr(ctx, a.x, a.y, a.w, a.h, ar); ctx.clip(); const svgEl = artEl.querySelector('svg'), sbg = getComputedStyle(svgEl).backgroundColor; ctx.fillStyle = sbg && sbg !== 'rgba(0, 0, 0, 0)' ? sbg : getComputedStyle(artEl).backgroundColor; ctx.fill();
-    const im = await svgImage(artEl.querySelector('svg'), Math.round(a.w * k), Math.round(a.h * k));
-    if (im) ctx.drawImage(im, a.x, a.y, a.w, a.h); ctx.restore();
+    ctx.save(); rr(ctx, a.x, a.y, a.w, a.h, ar); ctx.clip(); const svgEl = artEl.querySelector('svg'), sbg = getComputedStyle(svgEl).backgroundColor; ctx.fillStyle = sbg && sbg !== 'rgba(0, 0, 0, 0)' && !artEl.classList.contains('has-scene') ? sbg : getComputedStyle(artEl).backgroundColor; ctx.fill();
+    const scv = artEl.querySelector('.card__scene');
+    if (scv && window.sdsScenes) { window.sdsScenes.renderOnce(artEl); ctx.drawImage(scv, a.x, a.y, a.w, a.h); }
+    else { const im = await svgImage(artEl.querySelector('svg'), Math.round(a.w * k), Math.round(a.h * k)); if (im) ctx.drawImage(im, a.x, a.y, a.w, a.h); }
+    ctx.restore();
     // text
     const put = (el, lines) => { const f = font(el), r = at(el); ctx.font = f.f; ctx.fillStyle = f.c; ctx.textBaseline = 'middle'; if ('letterSpacing' in ctx) ctx.letterSpacing = f.ls === 'normal' ? '0px' : f.ls;
       lines(ctx, f, r); };
-    card.querySelectorAll('.meta span').forEach(sp => put(sp, (c, f, r) => c.fillText(f.tt === 'uppercase' ? sp.textContent.toUpperCase() : sp.textContent, r.x, r.y + r.h / 2)));
+    card.querySelectorAll('.meta .av').forEach(av => { const s = getComputedStyle(av), r = at(av); ctx.beginPath(); ctx.arc(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, 0, Math.PI * 2);
+      ctx.fillStyle = s.borderTopColor; ctx.fill(); ctx.beginPath(); ctx.arc(r.x + r.w / 2, r.y + r.h / 2, r.w / 2 - 2, 0, Math.PI * 2); ctx.fillStyle = s.backgroundColor; ctx.fill();
+      put(av, (c, f) => { c.textAlign = 'center'; c.fillText(av.textContent, r.x + r.w / 2, r.y + r.h / 2 + .5); c.textAlign = 'left'; }); });
+    card.querySelectorAll('.who__name, .meta__read').forEach(sp => { const txt = sp.textContent.replace(/^By /, ''); put(sp, (c, f, r) => c.fillText(f.tt === 'uppercase' ? txt.toUpperCase() : txt, r.x, r.y + r.h / 2)); });
+    { const r = at(card.querySelector('.meta i')); ctx.fillStyle = getComputedStyle(card.querySelector('.meta i')).backgroundColor; ctx.fillRect(r.x, r.y, r.w, 1); }
     const title = card.querySelector('.card__title'), sum = card.querySelector('.card__sum');
     put(title, (c, f, r) => wrap(c, title.textContent.trim(), r.w + 1, Math.max(1, Math.round(r.h / f.lh))).forEach((l, i) => c.fillText(l, r.x, r.y + f.lh * (i + .5))));
     put(sum, (c, f, r) => wrap(c, sum.textContent.trim(), r.w + 1, Math.max(1, Math.round(r.h / f.lh))).forEach((l, i) => c.fillText(l, r.x, r.y + f.lh * (i + .5))));

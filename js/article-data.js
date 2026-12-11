@@ -2,7 +2,6 @@
 // Other posts show their own title, author and summary, and share this sample body until real posts exist.
 window.ARTICLE_EXTRA = {
   1: {
-    authors: ['Aarav Shah', 'Riya Mehta', 'Ishaan Verma'],
     subtitle: 'Caching, parallel jobs and one embarrassing config bug that quietly cost us a month of waiting.',
     takeaways: [
       'Our CI took 14 minutes for every pull request. Most of that time was spent installing the same packages again and again.',
@@ -23,5 +22,5 @@ window.AUTHOR_ROLES = {
 window.findPost = function (id) {
   const p = window.POSTS.find(x => x.id === id) || window.POSTS[0];
   const extra = window.ARTICLE_EXTRA[p.id] || window.ARTICLE_EXTRA[p.id % 100] || {};
-  return Object.assign({ authors: [p.author], subtitle: p.sum, takeaways: null }, extra, extra.authors ? {} : { authors: [p.author] }, { post: p });
+  return Object.assign({ subtitle: p.sum, takeaways: null }, extra, { authors: p.authors || [p.author], post: p });
 };

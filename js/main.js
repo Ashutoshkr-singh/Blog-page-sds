@@ -61,14 +61,7 @@
     return list.sort(by);
   }
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const cardHTML = p => `<article class="card">
-      <div class="card__art">${window.cardArt(p)}</div>
-      <div class="card__body">
-        <p class="meta t-label"><span>By ${esc(p.author)}</span><i></i><span>${p.read} min read</span></p>
-        <h3 class="card__title t-h4"><a href="article.html?id=${p.id}">${esc(p.title)}</a></h3>
-        <p class="card__sum t-small">${esc(p.sum)}</p>
-        <div class="tags">${p.topics.map(t => `<span class="tag t-label">${t}</span>`).join('')}</div>
-      </div></article>`;
+  const cardHTML = window.cardHTML;   // shared with the article page (card.js)
 
   /* ---------- Render ---------- */
   const grid = $('#grid');
@@ -82,7 +75,7 @@
     $('#range').textContent = list.length ? `Showing ${(state.page - 1) * PER_PAGE + 1}–${(state.page - 1) * PER_PAGE + slice.length} of ${list.length} posts` : '';
     const tc = $('#topicCount'); tc.hidden = !sel.length; tc.textContent = sel.length;
     $('#empty').hidden = list.length > 0;
-    const paint = () => { grid.innerHTML = slice.map(cardHTML).join(''); bindCards(); applyCards(); renderPager(pagesN);
+    const paint = () => { grid.innerHTML = slice.map(cardHTML).join(''); window.mountCards(grid); applyCards(); renderPager(pagesN);
       if (animate && window.gsap && !reduced) gsap.fromTo(grid.children, { opacity: 0, '--enter': 24 }, { opacity: 1, '--enter': 0, duration: 0.6, ease: 'expo.out', stagger: 0.05, onUpdate: applyCards }); };
     if (animate && window.gsap && !reduced && grid.children.length) gsap.to(grid.children, { opacity: 0, '--enter': -12, duration: 0.18, ease: 'power2.in', stagger: 0.02, onUpdate: applyCards, onComplete: paint });
     else paint();
@@ -149,11 +142,6 @@
   const filtersEl = $('#filters'), listing = $('#posts'), heroEl = $('#hero');
   const overlap = () => parseFloat(getComputedStyle(heroEl).getPropertyValue('--overlap')) || 0; let prog = reduced ? 1 : 0, t0 = performance.now();
   const clamp = v => Math.max(0, Math.min(1, v)), ease = v => 1 - Math.pow(1 - v, 3);
-  function bindCards() {
-    [...grid.children].forEach(card => {
-      card._tx = 0; card._ty = 0;
-    });
-  }
   function applyCards() {
     const fh = filtersEl.offsetHeight, now = (performance.now() - t0) / 1000;
     const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
